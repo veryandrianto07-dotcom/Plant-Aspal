@@ -1,242 +1,358 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Simulasi Pengisian Mobil Tangki Aspal dengan GWR</title>
-<meta name="claude:search" content="Simulasi interaktif HMI pengisian mobil tangki aspal dari tangki penyimpanan. Sensor GWR membaca level, PLC menutup valve dan pompa saat setpoint tercapai. Ada mode auto dan manual, alarm High-High, uji kabel putus, dan grafik level. Mirip panel SCADA latihan otomasi.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petualangan Pulau Digital</title>
 <style>
-:root{--bg:#e6e8ea;--card:#fff;--tx:#1d2125;--mut:#5f6770;--line:#cfd3d8;--soft:#eef0f2;--blue:#2f7fd0;--grn:#4f8a1c;--red:#d23c3b;--amb:#b87410;--liq:#3a3a37;--acc:#f0b429;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1d2226;--tx:#e8eaec;--mut:#9aa3ab;--line:#343b41;--soft:#262c31;--blue:#5aa5ee;--grn:#8cc152;--red:#f0605f;--amb:#e0a030;--liq:#0c0c0b;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14171a;--card:#1d2226;--tx:#e8eaec;--mut:#9aa3ab;--line:#343b41;--soft:#262c31;--blue:#5aa5ee;--grn:#8cc152;--red:#f0605f;--amb:#e0a030;--liq:#0c0c0b;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding:16px}
-h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;margin:0;letter-spacing:.2px}
-h1{font-size:30px;line-height:1.1}h2{font-size:19px;margin-bottom:10px}
-.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px;max-width:1200px;margin-inline:auto}
-.top p{margin:4px 0 0;color:var(--mut);max-width:64ch}
-.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:1200px;margin:auto}
-@media(min-width:960px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
-.col{display:flex;flex-direction:column;gap:14px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:14px}
-svg{display:block;width:100%;height:auto}
-.t{font:500 13px "IBM Plex Sans",sans-serif;fill:var(--tx)}.s{font:12px "IBM Plex Sans",sans-serif;fill:var(--mut)}
-.box{fill:var(--soft);stroke:var(--line);stroke-width:1}
-.tank{fill:none;stroke:var(--mut);stroke-width:1.5}
-.cab{fill:none;stroke:var(--mut);stroke-width:1.5;stroke-dasharray:2 3}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.stat{background:var(--soft);border-radius:5px;padding:7px 10px}
-.stat small{display:block;color:var(--mut);font-size:12px}
-.stat b{font-size:14px;font-weight:500}
-.lp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--mut)}
-.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
-.big div{background:var(--soft);border-radius:5px;padding:7px 10px}
-.big small{display:block;color:var(--mut);font-size:12px}
-.big b{font:600 24px "Barlow Condensed","Arial Narrow",sans-serif}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{font-size:12px;padding:2px 9px;border-radius:12px;border:1px solid var(--line);color:var(--mut)}
-.chip.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:500}
-#bn,#bn2{padding:8px 12px;border-radius:5px;background:var(--soft);border-left:4px solid var(--mut);font-size:14px;margin-bottom:8px}
-#bn2{margin-top:10px}.ops label{font-size:14px;color:var(--mut)}.btns{align-items:center}
-#bn.ok,#bn2.ok{border-color:var(--grn)}#bn.bad,#bn2.bad{border-color:var(--red)}#bn.warn,#bn2.warn{border-color:var(--amb)}#bn.info,#bn2.info{border-color:var(--blue)}
-.row{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
-.row label{min-width:128px;font-size:14px;color:var(--mut)}
-.row input[type=range]{flex:1;min-width:120px;accent-color:var(--amb)}
-.row output{min-width:52px;font-weight:500;text-align:right}
-.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:5px 0}
-button,select{font:inherit;font-size:14px;padding:7px 13px;border-radius:5px;border:1px solid var(--line);background:var(--soft);color:var(--tx);cursor:pointer}
-button:hover:not(:disabled){border-color:var(--mut)}button:disabled{opacity:.4;cursor:not-allowed}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.go{background:var(--grn);border-color:var(--grn);color:#fff}.stp{background:var(--red);border-color:var(--red);color:#fff}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.pre button{padding:3px 10px}
-#log{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto;font-size:13px}
-#log li{padding:4px 0;border-bottom:1px solid var(--line)}#log b{font-weight:500;color:var(--mut);margin-right:6px}
-#log .bad{color:var(--red)}#log .ok{color:var(--grn)}#log .warn{color:var(--amb)}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#e8f6ff;color:#17324d;line-height:1.45}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:#14507a;color:#fff}
+header b{font-size:1.05rem}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 3px 0 #bfd9ea}
+h1{font-size:1.5rem;margin:0 0 8px}h2{font-size:1.2rem;margin:0 0 8px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;background:#1b7fc4;color:#fff;cursor:pointer;min-height:46px}
+button.alt{background:#dcebf6;color:#14507a}button.del{background:#c0392b}button.go{background:#1f8a4c}
+button:disabled{opacity:.4;cursor:default}
+input,select{font:inherit;padding:12px;border-radius:10px;border:2px solid #9cc3de;width:100%;background:#fff;color:#17324d}
+label{font-weight:700;display:block;margin:10px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.menu button{padding:18px;text-align:left}td button{padding:8px;min-height:36px}@media(max-width:500px){td,th{padding:6px 3px;font-size:.82rem}td button{font-size:.8rem}}.menu span{display:block;font-size:2rem}.menu small{font-weight:400}
+#track{height:110px;position:relative;overflow:hidden;background:linear-gradient(#cdeeff 70%,#7bc47f 70%);border-radius:12px}
+#bimo{position:absolute;left:30px;bottom:30px;font-size:2.6rem}
+#bimo.jump{animation:jump .45s}
+@keyframes jump{50%{transform:translateY(-52px)}}
+#rock{position:absolute;bottom:30px;right:40px;font-size:2rem}
+#target{font-size:2rem;font-weight:800;text-align:center;margin:12px 0;letter-spacing:1px;word-break:break-word}
+#target em{font-style:normal;color:#1f8a4c}
+.kb{display:flex;justify-content:center;gap:4px;margin-top:4px}
+.key{flex:1;max-width:40px;padding:8px 0;text-align:center;border-radius:6px;background:#dcebf6;font-weight:700;text-transform:uppercase}
+.key.on{background:#ffd23f;outline:3px solid #e09b00}
+.bad{border-color:#d23c3c;background:#ffecec}
+.grid{display:grid;grid-template-columns:repeat(5,56px);gap:4px;justify-content:center;margin:10px 0}
+.cell{height:56px;border-radius:8px;background:#dcebf6;display:flex;align-items:center;justify-content:center;font-size:1.8rem}
+.cell.wall{background:#5b6b7a}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #cfe0ee;padding:8px;text-align:left}td button{padding:8px;min-height:36px}@media(max-width:500px){td,th{padding:6px 3px;font-size:.82rem}td button{font-size:.8rem}}
+#msg{font-weight:700;min-height:1.4em}
+#track.malam{background:linear-gradient(#24306b 70%,#2f6b45 70%)}#track.pantai{background:linear-gradient(#ffe3b0 55%,#4bb4d8 55% 72%,#eccf8a 72%)}#track.angkasa{background:radial-gradient(#fff 1px,#0000 2px) 0 0/38px 34px,linear-gradient(#140f33 70%,#77738f 70%)}
+.topi{position:absolute;left:50%;top:-.45em;transform:translateX(-50%);font-size:.6em}.ava{position:relative;display:inline-block}
+.bar{height:14px;background:#dcebf6;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:#ffb703}
+.item{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 3px 0 #bfd9ea}.menu.rak{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.item button{padding:10px 4px}
+.item .ic{font-size:2.4rem;display:block;padding-top:8px}.item button{width:100%;margin-top:6px}
 </style>
 </head>
 <body>
-<div class="top"><div><h1>Simulasi pengisian mobil tangki aspal</h1><p>Tangki aspal mengisi mobil tangki di jarak ±60 m. Sensor GWR di truk mengirim 4-20 mA ke PLC, lalu PLC mengatur valve dan pompa. Ubah setpoint, coba mode manual, dan uji kegagalan.</p></div><button id="th" type="button">Tema</button></div>
-<div class="grid">
-<div class="col">
-<section class="card"><h2>Plant</h2>
-<svg viewBox="0 0 680 375" role="img" aria-label="Diagram plant: tangki aspal, pompa, valve, mobil tangki dengan GWR dan PLC">
-<rect class="tank" x="20" y="100" width="90" height="210" rx="6"/>
-<rect id="sliq" x="21" y="310" width="88" height="0" fill="var(--liq)"/>
-<line id="lllin" x1="20" x2="110" stroke="var(--amb)" stroke-dasharray="4 3"/>
-<text class="t" x="65" y="332" text-anchor="middle">Tangki aspal</text>
-<polyline points="110,296 440,296 440,150 520,150 520,226" fill="none" stroke="var(--mut)" stroke-width="6" stroke-linejoin="round" opacity=".55"/>
-<polyline id="flow" points="110,296 440,296 440,150 520,150 520,226" fill="none" stroke="#f0b429" stroke-width="2.5" stroke-dasharray="6 8" stroke-linejoin="round"/>
-<circle id="pump" cx="140" cy="296" r="12" class="box" stroke-width="1.5"/>
-<text class="t" x="140" y="296" text-anchor="middle" dominant-baseline="central">M</text>
-<text class="s" x="140" y="322" text-anchor="middle">Pompa</text>
-<polygon id="valve" points="178,284 202,308 202,284 178,308" fill="var(--red)" stroke="var(--tx)" stroke-width=".5"/>
-<text class="s" x="190" y="322" text-anchor="middle">Valve NC</text>
-<rect class="tank" x="480" y="200" width="124" height="56" rx="10"/>
-<rect id="tliq" x="488" y="252" width="108" height="0" fill="var(--liq)"/>
-<line id="splin" x1="480" x2="604" stroke="var(--amb)" stroke-dasharray="4 3"/>
-<line id="hhlin" x1="480" x2="604" stroke="var(--red)" stroke-dasharray="4 3"/>
-<rect class="box" x="608" y="218" width="40" height="38" rx="3"/>
-<rect x="480" y="256" width="168" height="6" fill="var(--mut)"/>
-<circle cx="500" cy="270" r="8" fill="var(--tx)"/><circle cx="550" cy="270" r="8" fill="var(--tx)"/><circle cx="630" cy="270" r="8" fill="var(--tx)"/>
-<text class="t" x="564" y="300" text-anchor="middle">Mobil tangki</text>
-<rect class="box" x="564" y="186" width="12" height="14"/>
-<line x1="570" y1="200" x2="570" y2="248" stroke="var(--blue)" stroke-width="2"/>
-<rect x="550" y="160" width="40" height="26" rx="4" class="box" stroke="var(--blue)"/><text class="t" x="570" y="173" text-anchor="middle" dominant-baseline="central">GWR</text>
-<rect x="270" y="20" width="140" height="70" rx="6" class="box" stroke="var(--acc)" stroke-width="2"/>
-<text class="t" x="340" y="46" text-anchor="middle" dominant-baseline="central">PLC</text><text class="s" x="340" y="68" text-anchor="middle" dominant-baseline="central">Ruang kontrol</text>
-<path id="c1" class="cab" d="M570 160 L570 55 L410 55"/><path id="c2" class="cab" d="M300 90 L300 130 L140 130 L140 284"/><path id="c3" class="cab" d="M320 90 L320 160 L190 160 L190 284"/>
-<text class="s" x="578" y="108">4-20 mA</text><text class="s" x="220" y="122" text-anchor="middle">DO0 ke pompa</text><text class="s" x="255" y="152" text-anchor="middle">DO1 ke valve</text>
-<g id="dots"></g>
-<text id="brk" x="570" y="100" text-anchor="middle" dominant-baseline="central" style="font-size:26px;fill:var(--red);display:none">×</text>
-<line x1="110" y1="348" x2="480" y2="348" stroke="var(--mut)"/><line x1="110" y1="342" x2="110" y2="354" stroke="var(--mut)"/><line x1="480" y1="342" x2="480" y2="354" stroke="var(--mut)"/>
-<text class="s" x="295" y="368" text-anchor="middle">Jarak ±60 m: aspal lewat pipa, sinyal lewat kabel</text>
-</svg>
-<div id="bn2">Siap.</div>
-<div class="ops">
-<div class="btns"><button class="go" id="b-go" type="button">Mulai muat</button><button id="b-stop" type="button">Berhenti</button><button id="b-new" type="button">Truk baru</button><button class="stp" id="b-es" type="button">E-Stop</button><button id="b-reset" type="button">Reset semua</button></div>
-<div class="btns"><label for="mode">Mode</label><select id="mode"><option value="a">Auto (PLC)</option><option value="m">Manual</option></select><button id="b-mv" type="button">Valve: buka</button><button id="b-mp" type="button">Pompa: start</button><label for="spd">Kecepatan</label><select id="spd"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
-<small style="color:var(--mut)">Tombol valve dan pompa hanya aktif di mode manual. Pompa baru menyala setelah valve terbuka penuh.</small>
-</div></section>
-<section class="card"><h2>Grafik level</h2>
-<svg viewBox="0 0 640 125" role="img" aria-label="Grafik level truk, setpoint, dan status pompa"><rect width="640" height="125" rx="4" fill="var(--soft)"/>
-<line id="tsp" x1="10" x2="630" stroke="var(--amb)" stroke-dasharray="4 3"/><line id="thh" x1="10" x2="630" stroke="var(--red)" stroke-dasharray="4 3"/>
-<polyline id="tl" fill="none" stroke="var(--blue)" stroke-width="2"/><polyline id="tp" fill="none" stroke="var(--grn)" stroke-width="2"/>
-<text class="s" x="630" y="14" text-anchor="end">Biru: level truk · Oranye: SP · Merah: HH · Hijau: pompa ON</text></svg></section>
-<section class="card"><h2>Catatan kejadian</h2><ul id="log"></ul></section>
-</div>
-<div class="col">
-<section class="card"><h2>Status</h2>
-<div class="big"><div><small>Level truk</small><b id="r-lv">0%</b></div><div><small>Volume termuat</small><b id="r-vol">0 m³</b></div><div><small>Output GWR</small><b id="r-ma">4,0 mA</b></div></div>
-<div id="bn">Siap.</div>
-<div class="chips"><span class="chip" id="k-hh">High-High</span><span class="chip" id="k-ll">Low-Low</span><span class="chip" id="k-fl">Fault sinyal</span><span class="chip" id="k-il">Interlock</span><span class="chip" id="k-es">E-Stop</span></div>
-<div class="stats">
-<div class="stat"><small>1. GWR ke input analog</small><b><span class="lp" id="l1"></span><span id="t1"></span></b></div>
-<div class="stat"><small>2. Keputusan PLC</small><b><span class="lp" id="l2"></span><span id="t2"></span></b></div>
-<div class="stat"><small>3. DO1 ke solenoid</small><b><span class="lp" id="l3"></span><span id="t3"></span></b></div>
-<div class="stat"><small>4. Posisi valve</small><b><span class="lp" id="l4"></span><span id="t4"></span></b></div>
-<div class="stat"><small>5. DO0 ke relay pompa</small><b><span class="lp" id="l5"></span><span id="t5"></span></b></div>
-<div class="stat"><small>6. Motor pompa</small><b><span class="lp" id="l6"></span><span id="t6"></span></b></div>
-<div class="stat"><small>Stok tangki aspal</small><b id="r-sv"></b></div>
-<div class="stat"><small>Total termuat (batch)</small><b id="r-tot"></b></div>
-</div></section>
-<section class="card"><h2>Setpoint dan pengaturan</h2>
-<div class="row"><label for="sp">Setpoint stop (SP)</label><input type="range" id="sp" min="40" max="92" value="80"><output id="o-sp"></output></div>
-<div class="row pre"><label>Preset SP</label><button data-sp="60" type="button">60%</button><button data-sp="70" type="button">70%</button><button data-sp="80" type="button">80%</button><button data-sp="90" type="button">90%</button></div>
-<div class="row"><label for="hhs">High-High (HH)</label><input type="range" id="hhs" min="88" max="99" value="95"><output id="o-hh"></output></div>
-<div class="row"><label for="lls">Low-Low tangki</label><input type="range" id="lls" min="2" max="20" value="5"><output id="o-ll"></output></div>
-<div class="row"><label for="fr">Debit pompa</label><input type="range" id="fr" min="20" max="100" value="60"><output id="o-fr"></output></div>
-<div class="row"><label for="cap">Kapasitas truk</label><select id="cap"><option value="20">20 m³</option><option value="30" selected>30 m³</option><option value="40">40 m³</option></select></div>
-<h2 style="margin-top:14px">Uji kegagalan</h2>
-<label class="chk"><input type="checkbox" id="ilk" checked> Interlock: truk terhubung dan di-grounding</label>
-<label class="chk"><input type="checkbox" id="cut"> Putus kabel sinyal GWR</label>
-<label class="chk"><input type="checkbox" id="fail"> Program PLC mengabaikan SP (uji High-High)</label></section>
-</div></div>
+<header><b>🤖 Petualangan Pulau Digital</b><span style="display:flex;gap:8px;align-items:center"><span id="hud"></span><button id="snd" class="alt" aria-label="Suara hidup atau mati">🔊</button></span></header>
+<main id="app"></main>
 <script>
-var $=function(i){return document.getElementById(i)},NS='http://www.w3.org/2000/svg';
-var Vs=Math.PI*1.75*1.75*5,DT=0.1,N=600,Vt=30,S,logs=[];
-function fmt(n,d){return n.toFixed(d).replace('.',',')}
-function init(){S={sv:.85*Vs,tv:0,run:false,do0:false,do1:false,vp:0,stopT:0,hh:false,es:false,auto:true,mv:false,mp:false,t:0,hist:[],batch:0,tot:0,cur:0}}
-function frac(x){var z=1-2*x;return(Math.acos(z)-z*Math.sqrt(Math.max(0,1-z*z)))/Math.PI}
-function lvT(v){var f=Math.max(0,Math.min(1,v/Vt)),a=0,b=1,m=0;for(var i=0;i<30;i++){m=(a+b)/2;if(frac(m)<f)a=m;else b=m}return m*100}
-function yT(p){return 252-46*p/100}
-function say(m,c){var t=S.t,s=String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
-logs.unshift('<li class="'+(c||'')+'"><b>'+s+'</b>'+m+'</li>');if(logs.length>50)logs.pop();$('log').innerHTML=logs.join('');
-['bn','bn2'].forEach(function(i){var b=$(i);b.textContent=m;b.className=c||''})}
-function lamp(id,c){$(id).style.background=c}
-var G='var(--grn)',R='var(--red)',B='var(--blue)',O='var(--amb)',M='var(--mut)';
-function val(id){return +$(id).value}
-function render(){
-var sp=val('sp'),HH=val('hhs'),LL=val('lls'),lt=lvT(S.tv),ls=S.sv/Vs*100,cut=$('cut').checked,ma=cut?0:4+16*lt/100,fault=cut;
-$('o-sp').textContent=sp+'%';$('o-hh').textContent=HH+'%';$('o-ll').textContent=LL+'%';$('o-fr').textContent=val('fr')+'%';
-$('tliq').setAttribute('y',yT(lt));$('tliq').setAttribute('height',46*lt/100);
-$('sliq').setAttribute('y',310-210*ls/100);$('sliq').setAttribute('height',210*ls/100);
-[['splin',sp],['hhlin',HH]].forEach(function(a){$(a[0]).setAttribute('y1',yT(a[1]));$(a[0]).setAttribute('y2',yT(a[1]))});
-var yl=310-210*LL/100;$('lllin').setAttribute('y1',yl);$('lllin').setAttribute('y2',yl);
-var flowing=S.do0&&S.vp>=1;$('flow').style.display=flowing?'block':'none';
-$('valve').setAttribute('fill',S.vp>=1?G:S.vp>0?O:R);
-$('pump').setAttribute('stroke',S.do0?G:'var(--line)');$('pump').setAttribute('stroke-width',S.do0?4:1.5);
-$('r-lv').textContent=fmt(lt,1)+'%';$('r-vol').textContent=fmt(S.tv,1)+' m³';$('r-ma').textContent=fmt(ma,1)+' mA';
-$('t1').textContent=fmt(ma,1)+' mA, level '+fmt(lt,1)+'%';lamp('l1',cut?R:B);
-var t2,c2;
-if(S.es){t2='E-Stop aktif';c2=R}else if(fault){t2='FAULT: arus < 3,6 mA';c2=R}else if(S.hh){t2='High-High aktif (hardwired)';c2=R}
-else if(!S.auto){t2='Mode manual';c2=O}else if(S.run){t2='Level '+fmt(lt,1)+'% < SP '+sp+'%: RUN';c2=G}
-else if(lt>=sp){t2='Level '+fmt(lt,1)+'% ≥ SP '+sp+'%: STOP';c2=M}else{t2='Siaga';c2=M}
-$('t2').textContent=t2;lamp('l2',c2);
-$('t3').textContent=S.do1?'ON (24 V)':'OFF';lamp('l3',S.do1?G:M);
-$('t4').textContent=S.vp>=1?'Terbuka penuh':S.vp<=0?'Tertutup':(S.do1?'Membuka ':'Menutup ')+Math.round(S.vp*100)+'%';lamp('l4',S.vp>=1?G:S.vp>0?O:M);
-$('t5').textContent=S.do0?'ON (24 V)':'OFF';lamp('l5',S.do0?G:M);
-$('t6').textContent=S.do0?'Berjalan':'Berhenti';lamp('l6',S.do0?G:M);
-$('r-sv').textContent=fmt(S.sv,1)+' m³ ('+fmt(ls,0)+'%)';$('r-tot').textContent=fmt(S.tot,1)+' m³ ('+S.batch+' truk)';
-$('k-hh').className='chip'+(S.hh?' on':'');$('k-ll').className='chip'+(ls<=LL+.01?' on':'');$('k-fl').className='chip'+(fault?' on':'');
-$('k-il').className='chip'+($('ilk').checked?'':' on');$('k-es').className='chip'+(S.es?' on':'');
-var man=!S.auto;$('b-mv').disabled=!man||S.es||S.hh;$('b-mp').disabled=!man||S.es||S.hh;$('b-go').disabled=man;$('b-stop').disabled=man;
-$('b-mv').textContent='Valve: '+(S.mv?'tutup':'buka');$('b-mp').textContent='Pompa: '+(S.mp?'stop':'start');
-$('b-es').textContent=S.es?'Reset E-Stop':'E-Stop';
+"use strict";
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY="pulau-digital-v1";
+let db={}; try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let me=null, timer=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const phase=()=>me.kelas<=2?0:me.kelas<=4?1:2;
+const level=g=>me.level[g]??1;
+function adapt(g,pct){const l=level(g);me.level[g]=pct>=80?Math.min(2,l+1):pct<50?Math.max(0,l-1):l;save()}
+const SHOP={
+ karakter:{nama:"Teman",isi:[["robot","🤖","Bimo",0],["kucing","🐱","Kucing",100],["panda","🐼","Panda",200],["rubah","🦊","Rubah",300],["roket","🚀","Roket",500],["kelinci","🐰","Kelinci",100],["katak","🐸","Katak",120],["ayam","🐥","Anak ayam",120],["monyet","🐵","Monyet",150],["koala","🐨","Koala",200],["pinguin","🐧","Pinguin",200],["harimau","🐯","Harimau",300],["singa","🦁","Singa",350],["gurita","🐙","Gurita",350],["alien","👽","Alien",400],["dino","🦖","Dino",500],["unicorn","🦄","Unicorn",600],["naga","🐲","Naga",800]]},
+ topi:{nama:"Topi",isi:[["polos","","Tanpa topi",0],["pita","🎀","Pita",80],["sulap","🎩","Topi sulap",150],["mahkota","👑","Mahkota",600]]},
+ latar:{nama:"Latar lintasan",isi:[["siang","☀️","Siang",0],["malam","🌙","Malam",150],["pantai","🏖️","Pantai",250],["angkasa","🪐","Angkasa",400]]},
+ rintangan:{nama:"Rintangan",isi:[["batu","🪨","Batu",0],["jamur","🍄","Jamur",100],["kaktus","🌵","Kaktus",120]]}};
+SHOP.karakter.isi.sort((a,b)=>a[3]-b[3]);
+const PANGKAT=[[0,"Pemula"],[300,"Penjelajah"],[800,"Teknisi"],[1500,"Ahli Digital"],[3000,"Master Robot"]];
+const LENCANA=[["⚡","Jari Cepat","Raih 160 poin dalam satu ronde ketik",m=>m.rekor>=160],["🎯","Teliti","Akurasi ketik 100%",m=>m.sempurna],["🧠","Programmer","Selesaikan satu labirin",m=>m.labirin],["🛍️","Kolektor","Beli 3 barang",m=>m.punya.length>=3]];
+function lengkapi(m){m.belanja??=0;m.punya??=[];m.pakai??={};for(const j in SHOP)m.pakai[j]??=SHOP[j].isi[0][0];return m}
+const saldo=()=>me.poin-me.belanja;
+const barang=j=>SHOP[j].isi.find(x=>x[0]===me.pakai[j])||SHOP[j].isi[0];
+const avatar=()=>`<span class="ava">${barang("karakter")[1]}<span class="topi">${barang("topi")[1]}</span></span>`;
+function hud(){$("#hud").textContent=me?`${me.nama}${me.kelas?" · Kelas "+me.kelas:""} · 🪙 ${saldo()}`:""}
+let bisu=false, ac=null;
+const NADA={benar:[523,659,784],salah:[330,262],menang:[523,659,784,1047,784,1047]};
+function sfx(n){
+  if(bisu)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    NADA[n].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;
+      o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}
 }
-function trend(){
-var sp=val('sp'),HH=val('hhs'),a=[],b=[];
-S.hist.forEach(function(h,i){var x=(10+i*620/(N-1)).toFixed(1);a.push(x+','+(100-.9*h[0]).toFixed(1));b.push(x+','+(118-10*h[1]))});
-$('tl').setAttribute('points',a.join(' '));$('tp').setAttribute('points',b.join(' '));
-[['tsp',sp],['thh',HH]].forEach(function(q){var y=100-.9*q[1];$(q[0]).setAttribute('y1',y);$(q[0]).setAttribute('y2',y)});
+function say(teks){
+  if(bisu||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(teks);u.lang="id-ID";u.pitch=1.5;u.rate=.85;
+  const v=speechSynthesis.getVoices().find(v=>/^(id|in)([-_]|$)/i.test(v.lang));if(v)u.voice=v;
+  speechSynthesis.speak(u);
 }
-function step(){
-var sp=val('sp'),HH=val('hhs'),LL=val('lls'),DV=val('fr')/100*0.3,lt=lvT(S.tv),ls=S.sv/Vs*100,cut=$('cut').checked,fail=$('fail').checked,ilk=$('ilk').checked;
-S.t+=DT;
-if(lt>=HH&&!S.hh){S.hh=true;S.run=false;S.mv=false;S.mp=false;say('High-High '+HH+'%: sensor pengaman memutus relay langsung. Pompa mati, valve menutup dengan pegas.','bad')}
-if(S.auto&&S.run&&!S.es&&!S.hh){
-if(!ilk){S.run=false;say('Interlock terlepas: perintah RUN dibatalkan.','bad')}
-else if(cut){S.run=false;say('Kabel GWR putus (0 mA, di bawah 3,6 mA): PLC FAULT, pompa mati lalu valve menutup.','bad')}
-else if(!fail&&lt>=sp){S.run=false;say('Level ≥ SP '+sp+'%: PLC mencabut RUN. Pompa mati, valve menutup 1 detik kemudian.','ok')}
-else if(ls<=LL+.01){S.run=false;say('Low-Low tangki aspal: pompa dihentikan agar tidak kering.','warn')}
+document.getElementById("snd").onclick=e=>{bisu=!bisu;e.currentTarget.textContent=bisu?"🔇":"🔊";if(bisu&&window.speechSynthesis)speechSynthesis.cancel();else sfx("benar")};
+/* musik lobi: melodi buatan sendiri, dimainkan lewat WebAudio */
+const MELODI=[523,0,659,784,880,784,659,0,587,0,659,784,659,587,523,0,698,0,880,1047,880,784,659,0,587,659,784,587,523,0,523,0];
+const BAS=[131,165,147,196,175,220,196,131];
+let lobi=false, langkah=0, jadwal=0;
+function bunyi(f,t,lama,keras,tipe){const o=ac.createOscillator(),g=ac.createGain();o.type=tipe;o.frequency.value=f;
+  g.gain.setValueAtTime(keras,t);g.gain.exponentialRampToValueAtTime(.001,t+lama);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+lama+.02)}
+setInterval(()=>{
+  if(!lobi||bisu||document.hidden||!ac||ac.state!=="running")return;
+  if(jadwal<ac.currentTime)jadwal=ac.currentTime+.05;
+  while(jadwal<ac.currentTime+.3){
+    const i=langkah%MELODI.length;
+    if(MELODI[i])bunyi(MELODI[i],jadwal,.2,.05,"triangle");
+    if(i%4===0||i%4===2)bunyi(BAS[Math.floor(i/4)]*(i%4?1.5:1),jadwal,.3,.07,"sine");
+    jadwal+=.22;langkah++;
+  }
+},100);
+/* browser baru mengizinkan suara setelah layar disentuh */
+["pointerdown","keydown"].forEach(e=>document.addEventListener(e,()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(x){}}));
+function screen(html,musik=false){clearInterval(timer);lobi=musik;app.innerHTML=html;hud()}
+function on(id,fn){document.getElementById(id).onclick=fn}
+
+const kunci=n=>"n:"+n.trim().replace(/\s+/g," ").toLowerCase();
+/* gabungkan data versi lama (per nama dan kelas) menjadi satu per nama */
+(function gabung(){
+  const lama=Object.keys(db).filter(k=>!k.startsWith("n:"));
+  lama.forEach(k=>{const a=db[k],id=kunci(a.nama),b=db[id];delete db[k];
+    if(!b){db[id]=a;return}
+    b.poin+=a.poin;b.rekor=Math.max(b.rekor,a.rekor);b.belanja=(b.belanja||0)+(a.belanja||0);
+    b.punya=[...new Set([...(b.punya||[]),...(a.punya||[])])];b.sempurna=b.sempurna||a.sempurna;b.labirin=b.labirin||a.labirin;
+    for(const c in a.salah)b.salah[c]=(b.salah[c]||0)+a.salah[c]});
+  if(lama.length)save();
+})();
+function home(){
+  me=null;
+  screen(`<div class="card"><h1>Halo, Petualang!</h1><p>Tulis namamu untuk masuk. Poinmu disimpan di nama ini.</p>
+  <form id="f"><label for="nama">Nama</label><input id="nama" maxlength="20" autocomplete="off"><p id="msg"></p><div class="row"><button class="go" id="start">Masuk</button><button type="button" class="alt" id="guru">Dasbor admin</button></div></form></div>`,true);
+  $("#f").onsubmit=e=>{e.preventDefault();const n=$("#nama").value.trim().replace(/\s+/g," ");
+    if(!n){$("#msg").textContent="Isi nama dulu, ya.";return}pilihKelas(n)};
+  on("guru",loginGuru);
 }
-if(!S.auto&&S.mp&&ls<=LL+.01){S.mp=false;say('Low-Low tangki aspal: pompa manual dimatikan.','warn')}
-if(S.hh||S.es){S.do0=false;S.do1=false;S.run=false}
-else if(S.auto){
-if(S.run){S.do1=true;S.stopT=1;if(S.vp>=1)S.do0=true}
-else{if(S.do0){S.do0=false;S.stopT=1}if(S.do1){S.stopT-=DT;if(S.stopT<=0)S.do1=false}}
-}else{S.do1=S.mv;S.do0=S.mp&&S.mv&&S.vp>=1}
-S.vp=Math.max(0,Math.min(1,S.vp+(S.do1?1:-1)*DT/.8));
-if(S.do0&&S.vp>=1){var d=Math.min(DV,S.sv-LL/100*Vs,Vt-S.tv);if(d>0){S.sv-=d;S.tv+=d;S.tot+=d}}
-S.hist.push([lvT(S.tv),S.do0?1:0]);if(S.hist.length>N)S.hist.shift();
-render();trend();
+function pilihKelas(nama){
+  const id=kunci(nama), ada=db[id];
+  me=null;
+  screen(`<div class="card"><h1>${ada?"Selamat datang kembali":"Halo"}, ${esc(ada?ada.nama:nama)}!</h1>
+  <p>${ada?`Poinmu: <b>${ada.poin}</b>. `:""}Kamu kelas berapa?</p>
+  <div class="menu">${[1,2,3,4,5,6].map(k=>`<button id="k${k}" class="${ada&&ada.kelas===k?"go":""}">Kelas ${k}</button>`).join("")}</div>
+  <p class="row"><button class="go" id="shop">🛒 Toko${ada?` (🪙 ${ada.poin-(ada.belanja||0)})`:""}</button><button class="alt" id="back">Ganti nama</button></p></div>`,true);
+  on("back",home);
+  const masuk=k=>{
+    me=lengkapi(db[id]||(db[id]={nama,kelas:0,poin:0,rekor:0,level:{},salah:{}})); if(k)me.kelas=k;
+    save();
+  };
+  [1,2,3,4,5,6].forEach(k=>on("k"+k,()=>{masuk(k);menu()}));
+  on("shop",()=>{masuk();toko()});
 }
-function newTruck(){if(S.tv>0){S.batch++;say('Truk selesai: '+fmt(S.tv,1)+' m³ termuat.','info')}S.run=false;S.do0=false;S.do1=false;S.vp=0;S.tv=0;S.hh=false;S.mv=false;S.mp=false;S.hist=[];render();trend()}
-$('b-go').onclick=function(){
-var sp=val('sp'),lt=lvT(S.tv),ls=S.sv/Vs*100,LL=val('lls');
-if(S.es)return say('E-Stop aktif. Tekan Reset E-Stop dulu.','warn');
-if(!$('ilk').checked)return say('Interlock belum terpenuhi: hubungkan dan grounding truk dulu.','warn');
-if($('cut').checked)return say('Kabel GWR putus: PLC menolak start (FAULT).','bad');
-if(S.hh)return say('High-High masih aktif. Tekan Truk baru.','bad');
-if(ls<=LL+.01)return say('Stok tangki aspal hampir habis. Tekan Reset semua.','warn');
-if(!$('fail').checked&&lt>=sp)return say('Level truk sudah di atas SP. Naikkan SP atau ganti truk.','warn');
-S.run=true;say('RUN: DO1 aktif, valve membuka. Pompa hidup setelah valve terbuka penuh.','info')};
-$('b-stop').onclick=function(){S.run=false;say('Dihentikan manual: pompa mati, valve menutup setelah 1 detik.')};
-$('b-new').onclick=newTruck;
-$('b-es').onclick=function(){S.es=!S.es;if(S.es){S.run=false;S.mv=false;S.mp=false;say('E-STOP: semua output dimatikan, valve menutup dengan pegas.','bad')}else say('E-Stop direset. Sistem siap.','info');render()};
-$('b-reset').onclick=function(){var m=$('mode').value;init();S.auto=m==='a';$('cut').checked=false;$('fail').checked=false;$('ilk').checked=true;logs=[];say('Reset: tangki aspal '+fmt(S.sv,1)+' m³ (85%), mobil tangki '+Vt+' m³ kosong.');render();trend()};
-$('b-mv').onclick=function(){S.mv=!S.mv;if(!S.mv)S.mp=false;say('Manual: valve '+(S.mv?'dibuka.':'ditutup, pompa ikut berhenti.'),'info');render()};
-$('b-mp').onclick=function(){if(!S.mp&&!S.mv)return say('Buka valve dulu sebelum menyalakan pompa.','warn');S.mp=!S.mp;say('Manual: pompa '+(S.mp?'dinyalakan.':'dimatikan.'),'info');render()};
-$('mode').onchange=function(){S.auto=this.value==='a';S.run=false;S.mv=false;S.mp=false;say('Mode '+(S.auto?'AUTO: PLC mengambil alih.':'MANUAL: operator mengatur valve dan pompa.'),'info');render()};
-$('cap').onchange=function(){Vt=+this.value;S.tv=0;S.hist=[];say('Kapasitas truk diubah ke '+Vt+' m³, truk dikosongkan.','info');render();trend()};
-$('cut').onchange=function(){say($('cut').checked?'Kabel sinyal GWR diputus.':'Kabel sinyal GWR disambung kembali.',$('cut').checked?'bad':'info');render()};
-$('fail').onchange=function(){say($('fail').checked?'PLC kini mengabaikan SP. Hanya High-High yang akan menghentikan aliran.':'Logika SP kembali normal.',$('fail').checked?'warn':'info')};
-$('ilk').onchange=function(){say($('ilk').checked?'Interlock terpenuhi.':'Interlock dilepas.',$('ilk').checked?'info':'warn');render()};
-['sp','hhs','lls','fr'].forEach(function(i){$(i).oninput=function(){render();trend()}});
-document.querySelectorAll('[data-sp]').forEach(function(b){b.onclick=function(){$('sp').value=this.dataset.sp;render();trend()}});
-$('th').onclick=function(){var r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark'};
-var P=['c1','c2','c3'].map($),L=P.map(function(p){return p.getTotalLength()}),D=[];
-for(var k=0;k<3;k++)for(var j=0;j<3;j++){var c=document.createElementNS(NS,'circle');c.setAttribute('r','3.5');c.setAttribute('fill',k?'var(--grn)':'var(--blue)');$('dots').appendChild(c);D.push({c:c,k:k,j:j})}
-function anim(t){var p=(t/2500)%1,cut=$('cut').checked;
-D.forEach(function(d){var u=(p+d.j/3)%1,v=d.k==0?(!cut||u<.5):(d.k==1?S.do0:S.do1);d.c.style.display=v?'block':'none';if(v){var q=P[d.k].getPointAtLength(u*L[d.k]);d.c.setAttribute('cx',q.x);d.c.setAttribute('cy',q.y)}});
-var br=$('brk');br.style.display=cut?'block':'none';if(cut){var q=P[0].getPointAtLength(L[0]*.5);br.setAttribute('x',q.x);br.setAttribute('y',q.y)}
-requestAnimationFrame(anim)}
-init();$('b-reset').onclick();
-setInterval(function(){for(var i=0;i<+$('spd').value;i++)step()},100);
-requestAnimationFrame(anim);
+const GAMES=[
+  {id:"ketik",ic:"⌨️",nm:"Lompat Huruf",ds:"Ketik dan kumpulkan poin",min:1,fn:typing},
+  {id:"bengkel",ic:"🔧",nm:"Bengkel Komputer",ds:"Kenali perangkat",min:1,fn:bengkel},
+  {id:"detektif",ic:"🕵️",nm:"Detektif Internet",ds:"Pilih tindakan aman",min:3,fn:detektif},
+  {id:"labirin",ic:"🧩",nm:"Labirin Bimo",ds:"Susun blok perintah",min:4,fn:labirin},
+  {id:"lab",ic:"🦾",nm:"Lab Robot",ds:"Program sensor dan motor",min:5,fn:lab}];
+function menu(){
+  const pulau=["Pulau Kenalan","Pulau Kreasi","Pulau Kode"][phase()];
+  let r=0;PANGKAT.forEach((x,i)=>{if(me.poin>=x[0])r=i});
+  const lanjut=PANGKAT[r+1], persen=lanjut?Math.round((me.poin-PANGKAT[r][0])/(lanjut[0]-PANGKAT[r][0])*100):100;
+  screen(`<div class="card"><h1>${avatar()} ${pulau}</h1>
+  <p>Pangkat: <b>${PANGKAT[r][1]}</b> · total ${me.poin} poin</p><div class="bar"><i style="width:${persen}%"></i></div>
+  <p>${lanjut?`${lanjut[0]-me.poin} poin lagi menjadi ${lanjut[1]}`:"Pangkat tertinggi!"}</p></div>
+  <div class="card"><h2>Lencana</h2>${LENCANA.map(([ic,nm,ds,cek])=>`<p style="opacity:${cek(me)?1:.4};margin:6px 0">${cek(me)?ic:"🔒"} <b>${nm}</b>: ${ds}</p>`).join("")}</div><div class="menu">${GAMES.filter(g=>me.kelas>=g.min).map(g=>`<button id="g-${g.id}"><span>${g.ic}</span>${g.nm}<br><small>${g.ds}</small></button>`).join("")}</div><p><button class="alt" id="kls">Ganti kelas</button> <button class="alt" id="out">Ganti nama</button></p>`,true);
+  GAMES.filter(g=>me.kelas>=g.min).forEach(g=>on("g-"+g.id,g.fn));
+  on("out",home); on("kls",()=>pilihKelas(me.nama)); 
+}
+function toko(pesan=""){
+  screen(`<div class="card"><h1>🛒 Toko</h1><p>Koinmu: <b>🪙 ${saldo()}</b>. Belanja tidak menurunkan pangkat.</p><p style="font-size:3rem;margin:20px 0 0;text-align:center">${avatar()}</p><p id="msg">${pesan}</p><button class="alt" id="back">Kembali pilih kelas</button></div>`+
+  Object.entries(SHOP).map(([j,k])=>`<h2>${k.nama}</h2><div class="menu rak">${k.isi.map(([id,ic,nm,harga])=>{
+    const punya=!harga||me.punya.includes(j+":"+id), dipakai=me.pakai[j]===id;
+    return `<div class="item"><span class="ic">${ic||"🚫"}</span><b>${nm}</b><button id="b-${j}-${id}" class="${punya?"alt":"go"}" ${dipakai||(!punya&&saldo()<harga)?"disabled":""}>${dipakai?"Dipakai":punya?"Pakai":"🪙 "+harga}</button></div>`}).join("")}</div>`).join(""),true);
+  on("back",()=>pilihKelas(me.nama));
+  Object.entries(SHOP).forEach(([j,k])=>k.isi.forEach(([id,ic,nm,harga])=>on(`b-${j}-${id}`,()=>{
+    let t="Sudah dipakai: "+nm;
+    if(harga&&!me.punya.includes(j+":"+id)){
+      if(saldo()<harga||!confirm(`Beli ${nm} seharga ${harga} koin?`))return;
+      me.belanja+=harga;me.punya.push(j+":"+id);t=`Hore! ${nm} jadi milikmu.`;sfx("menang");say(t);
+    }else sfx("benar");
+    me.pakai[j]=id;save();const y=scrollY;toko(t);scrollTo(0,y);
+  })));
+}
+function result(title,pts,extra,again){
+  me.poin+=pts; save();
+  screen(`<div class="card"><div style="font-size:3.5rem;margin-top:16px">${avatar()}</div><h1>${title}</h1><h2>+${pts} poin</h2>${extra}<div class="row"><button class="go" id="again">Main lagi</button><button class="alt" id="back">Menu</button></div></div>`);
+  on("again",again); on("back",menu);
+  sfx("menang"); say(pts?"Hore! Kamu hebat!":"Ayo coba lagi, kamu pasti bisa!");
+}
+
+/* ---------- Lompat Huruf ---------- */
+const WORDS=[
+ [["a","s","d","f","j","k","l"],["a","i","u","e","o","b","m","n"],["ba","bi","bu","ma","mi","sa","su","ka","ki","to"]],
+ [["buku","meja","layar","tikus","data","file","foto","suara"],["keyboard","monitor","internet","folder","printer","simpan","gambar","komputer"],["saya suka membaca","jaga sandi rahasia","simpan file di folder","matikan komputer dengan benar"]],
+ [["sensor mendeteksi jarak","robot bergerak maju","data pribadi harus dijaga","periksa sumber berita"],["ulangi 3 kali: maju","jika gelap maka lampu menyala","algoritma adalah urutan langkah"],["jika jarak < 10 maka berhenti","ulangi 4 kali: maju, belok kanan","kecerdasan artifisial belajar dari data"]]];
+const FINGER={q:"kelingking kiri",a:"kelingking kiri",z:"kelingking kiri",w:"jari manis kiri",s:"jari manis kiri",x:"jari manis kiri",e:"jari tengah kiri",d:"jari tengah kiri",c:"jari tengah kiri",r:"telunjuk kiri",f:"telunjuk kiri",v:"telunjuk kiri",t:"telunjuk kiri",g:"telunjuk kiri",b:"telunjuk kiri",y:"telunjuk kanan",h:"telunjuk kanan",n:"telunjuk kanan",u:"telunjuk kanan",j:"telunjuk kanan",m:"telunjuk kanan",i:"jari tengah kanan",k:"jari tengah kanan",o:"jari manis kanan",l:"jari manis kanan",p:"kelingking kanan"," ":"ibu jari"};
+function score(done,streakBonus,keys,wrong){
+  const acc=keys?Math.round((keys-wrong)/keys*100):0;
+  const bonus=!done?0:acc>=90?30:acc>=75?15:0;
+  return {acc,bonus,total:done*10+streakBonus+bonus};
+}
+function typing(){
+  const ph=phase(), list=WORDS[ph][level("ketik")];
+  let target="",prev="",done=0,streak=0,sb=0,keys=0,wrong=0,chars=0,left=120,started=Date.now(),over=false;
+  screen(`<div class="card"><div class="row" style="justify-content:space-between"><b id="time"></b><b id="pts"></b></div>
+  <div id="track" class="${me.pakai.latar}"><span id="bimo">${avatar()}</span><span id="rock">${barang("rintangan")[1]}</span></div><div id="target"></div>
+  <input id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ketik di sini" placeholder="Ketik di sini">
+  <p id="msg"></p><div id="kb"></div><p class="row"><button class="go" id="fin">Selesai</button><button class="alt" id="back">Batal</button></p></div>`);
+  if(ph<2) $("#kb").innerHTML=["qwertyuiop","asdfghjkl","zxcvbnm"].map(r=>`<div class="kb">${[...r].map(c=>`<div class="key" data-k="${c}">${c}</div>`).join("")}</div>`).join("");
+  const input=$("#in");
+  const show=()=>{
+    $("#target").innerHTML=`<em>${esc(target.slice(0,prev.length))}</em>${esc(target.slice(prev.length))}`;
+    $("#pts").textContent=`⭐ ${done*10+sb} · beruntun ${streak}`;
+    const c=target[prev.length];
+    document.querySelectorAll(".key").forEach(k=>k.classList.toggle("on",ph===0&&k.dataset.k===c));
+    if(ph===1&&c) $("#msg").textContent=`Pakai ${FINGER[c]||"jari yang nyaman"} untuk "${c===" "?"spasi":c}"`;
+  };
+  const next=()=>{let t;do{t=list[Math.floor(Math.random()*list.length)]}while(t===target&&list.length>1);target=t;prev="";input.value="";show();
+    if(ph===0)say(t)};
+  input.oninput=()=>{
+    const v=input.value.toLowerCase();
+    if(v.length<prev.length){prev=target.startsWith(v)?v:prev;input.value=prev;show();return}
+    const added=Math.max(1,v.length-prev.length);keys+=added;
+    if(target.startsWith(v)){chars+=v.length-prev.length;prev=v;input.classList.remove("bad")}
+    else{sfx("salah");wrong+=added;streak=0;input.value=prev;input.classList.add("bad");const c=target[prev.length];me.salah[c]=(me.salah[c]||0)+1}
+    if(prev===target){done++;streak++;if(streak%5===0)sb+=5;const b=$("#bimo");b.classList.remove("jump");void b.offsetWidth;b.classList.add("jump");sfx("benar");next()}
+    else show();
+  };
+  const finish=()=>{
+    if(over)return;over=true;
+    const s=score(done,sb,keys,wrong), mins=Math.max((Date.now()-started)/60000,1/60), cpm=Math.round(chars/mins);
+    if(keys>=20&&!wrong&&done)me.sempurna=true;
+    const rec=s.total>me.rekor;if(rec)me.rekor=s.total;
+    if(keys)adapt("ketik",s.acc);
+    result("Lompat Huruf selesai",s.total,`<p>Target benar: ${done}<br>Bonus beruntun: ${sb}<br>Akurasi: ${s.acc}% (bonus ${s.bonus})<br>Kecepatan: ${cpm} karakter per menit<br>Rekor: ${me.rekor} ${rec?"🎉 rekor baru!":""}</p>`,typing);
+  };
+  const tick=()=>{left=120-Math.floor((Date.now()-started)/1000);$("#time").textContent=`⏱ ${Math.max(left,0)} detik`;if(left<=0)finish()};
+  on("fin",finish);on("back",menu);next();tick();timer=setInterval(tick,500);input.focus();
+}
+
+/* ---------- Kuis umum ---------- */
+function quiz(gid,title,items,again){
+  const qs=shuffle(items).slice(0,[4,5,6][level(gid)]);let i=0,ok=0;
+  const ask=()=>{
+    const [q,right,...wrongs]=qs[i], opts=shuffle([right,...wrongs]);
+    screen(`<div class="card"><small>${title} · ${i+1}/${qs.length}</small><div style="font-size:3rem;margin-top:14px">${avatar()}</div><h2>${q}</h2><div id="opts">${opts.map((o,n)=>`<p><button class="alt" style="width:100%" id="o${n}">${o}</button></p>`).join("")}</div><p id="msg"></p><p class="row"><button class="go" id="next" hidden>Lanjut</button><button class="alt" id="back">Menu</button></p></div>`);
+    on("back",menu);
+    opts.forEach((o,n)=>on("o"+n,()=>{
+      opts.forEach((_,m)=>$("#o"+m).disabled=true);
+      if(o===right){ok++;sfx("benar");$("#msg").textContent="✅ Benar!"}else{sfx("salah");$("#msg").textContent="Belum tepat. Jawabannya: "+right}
+      $("#next").hidden=false;
+    }));
+    on("next",()=>{if(++i<qs.length)ask();else{const pct=Math.round(ok/qs.length*100);adapt(gid,pct);result(title+" selesai",ok*10,`<p>Benar ${ok} dari ${qs.length} (${pct}%).</p>`,again)}});
+  };
+  ask();
+}
+function bengkel(){quiz("bengkel","Bengkel Komputer",[
+ ["Alat untuk menampilkan gambar 🖥️","Monitor","Keyboard","Speaker"],
+ ["Alat untuk mengetik huruf ⌨️","Keyboard","Mouse","Printer"],
+ ["Alat untuk menggerakkan penunjuk 🖱️","Mouse","Monitor","Mikrofon"],
+ ["Alat untuk mengeluarkan suara 🔊","Speaker","Kamera","Scanner"],
+ ["Alat untuk mencetak di kertas 🖨️","Printer","Scanner","Monitor"],
+ ["Alat untuk merekam suara 🎤","Mikrofon","Speaker","Keyboard"],
+ ["Bagian yang memproses perintah","Prosesor (CPU)","Kipas","Kabel"],
+ ["Tempat menyimpan file dalam waktu lama","SSD atau hard disk","RAM","Monitor"]],bengkel)}
+function detektif(){quiz("detektif","Detektif Internet",[
+ ["Orang tak dikenal meminta alamat rumahmu. Apa yang kamu lakukan?","Tidak memberi dan lapor orang dewasa","Memberi alamat","Mengirim foto rumah"],
+ ["Muncul pesan: \"Selamat! Klik untuk hadiah HP gratis\".","Tutup dan jangan klik","Klik cepat-cepat","Isi data diri"],
+ ["Kata sandi mana yang paling kuat?","Kucing7!Biru#Lari","123456","namasaya"],
+ ["Temanmu meminta kata sandimu.","Menolak dengan sopan","Langsung memberi","Menulisnya di papan"],
+ ["Kamu membaca berita yang mengejutkan.","Cek sumber lain dulu","Langsung sebarkan","Percaya saja"],
+ ["Seseorang mengejek temanmu di grup.","Jangan ikut dan lapor guru","Ikut mengejek","Sebarkan lagi"],
+ ["Setelah memakai komputer sekolah, kamu harus...","Keluar dari akunmu","Membiarkan akun terbuka","Menyimpan sandi di komputer"]],detektif)}
+
+/* ---------- Labirin ---------- */
+const MAZES=[
+ [".....",".....","S..G.",".....","....."],
+ ["...#G","...#.",".....",".###.","S...."],
+ ["S.#..",".##..","...#.",".#...","...#G"]];
+function labirin(){
+  const lv=level("labirin"), m=MAZES[lv];let start,cmds=[],tries=0,busy=false;
+  m.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==="S")start={x,y}}));
+  const ARW=["⬆️","➡️","⬇️","⬅️"], NAME={F:"⬆️ Maju",L:"↩️ Kiri",R:"↪️ Kanan"};
+  screen(`<div class="card"><h2>Bawa ${barang("karakter")[2]} ke baterai 🔋</h2><p>${barang("karakter")[2]} awalnya menghadap kanan (lihat panah).</p><div class="grid" id="grid"></div>
+  <div class="row"><button id="F">Maju</button><button id="L">Belok kiri</button><button id="R">Belok kanan</button><button id="X">Ulangi terakhir 2x lagi</button></div>
+  <p><b>Program:</b> <span id="prog">(kosong)</span></p><p id="msg"></p>
+  <div class="row"><button class="go" id="run">Jalankan</button><button class="alt" id="del">Hapus satu</button><button class="alt" id="back">Menu</button></div></div>`);
+  const draw=(p,d)=>$("#grid").innerHTML=m.map((r,y)=>[...r].map((c,x)=>`<div class="cell ${c==="#"?"wall":""}">${p.x===x&&p.y===y?avatar()+"<small>"+ARW[d]+"</small>":c==="G"?"🔋":""}</div>`).join("")).join("");
+  const list=()=>$("#prog").textContent=cmds.map(c=>NAME[c]).join(", ")||"(kosong)";
+  const add=c=>{if(!busy&&cmds.length<30){cmds.push(c);list()}};
+  ["F","L","R"].forEach(c=>on(c,()=>add(c)));
+  on("X",()=>{const c=cmds[cmds.length-1];if(c){add(c);add(c)}});
+  on("del",()=>{if(!busy){cmds.pop();list()}});
+  on("back",menu);
+  on("run",()=>{
+    if(busy||!cmds.length)return;busy=true;tries++;let p={...start},d=1,i=0;draw(p,d);$("#msg").textContent=barang("karakter")[2]+" berjalan...";
+    timer=setInterval(()=>{
+      const stop=t=>{clearInterval(timer);busy=false;$("#msg").textContent=t};
+      if(i>=cmds.length){sfx("salah");stop("Belum sampai. Perbaiki programmu.");return}
+      const c=cmds[i++];
+      if(c==="L")d=(d+3)%4;else if(c==="R")d=(d+1)%4;
+      else{const nx=p.x+[0,1,0,-1][d],ny=p.y+[-1,0,1,0][d];
+        if(!m[ny]||!m[ny][nx]||m[ny][nx]==="#"){sfx("salah");stop("Ups, menabrak! Coba lagi.");return}p={x:nx,y:ny}}
+      draw(p,d);
+      if(m[p.y][p.x]==="G"){stop("Berhasil!");me.labirin=true;adapt("labirin",tries===1?100:tries===2?60:40);result(barang("karakter")[2]+" sampai!",[40,60,80][lv],`<p>Berhasil pada percobaan ke-${tries} dengan ${cmds.length} blok.</p>`,labirin)}
+    },350);
+  });
+  draw(start,1);
+}
+
+/* ---------- Lab Robot ---------- */
+function lab(){
+  const tasks=shuffle([
+   {t:"Robot harus BERHENTI saat ada tembok dekat.",s:"Sensor jarak",c:"jarak dekat",a:"motor berhenti"},
+   {t:"Lampu jalan harus MENYALA saat malam.",s:"Sensor cahaya",c:"gelap",a:"lampu menyala"},
+   {t:"Kipas harus BERPUTAR saat ruangan panas.",s:"Sensor suhu",c:"panas",a:"motor berputar"},
+   {t:"Alarm harus BERBUNYI saat ada gerakan.",s:"Sensor gerak",c:"ada gerakan",a:"alarm berbunyi"}]);
+  const C=["jarak dekat","gelap","panas","ada gerakan"], A=["motor berhenti","lampu menyala","motor berputar","alarm berbunyi"];
+  const opt=a=>`<option value="">pilih...</option>`+a.map(v=>`<option>${v}</option>`).join("");
+  let i=0,ok=0;
+  const ask=()=>{const k=tasks[i];
+    screen(`<div class="card"><small>Lab Robot · ${i+1}/${tasks.length}</small><div style="font-size:3rem;margin-top:14px">${avatar()}</div><h2>${k.t}</h2><p>Komponen: ${k.s}</p>
+    <label for="c">JIKA</label><select id="c">${opt(C)}</select><label for="a">MAKA</label><select id="a">${opt(A)}</select><p id="msg"></p>
+    <p class="row"><button class="go" id="test">Uji program</button><button class="go" id="next" hidden>Lanjut</button><button class="alt" id="back">Menu</button></p></div>`);
+    on("back",menu);
+    on("test",()=>{const c=$("#c").value,a=$("#a").value;if(!c||!a){$("#msg").textContent="Lengkapi JIKA dan MAKA.";return}
+      const good=c===k.c&&a===k.a;if(good)ok++;sfx(good?"benar":"salah");$("#test").disabled=true;$("#next").hidden=false;
+      $("#msg").textContent=good?"✅ Robot bekerja!":`Belum tepat. Seharusnya: jika ${k.c} maka ${k.a}.`});
+    on("next",()=>{if(++i<tasks.length)ask();else{adapt("lab",ok/tasks.length*100);result("Lab Robot selesai",ok*20,`<p>Program benar ${ok} dari ${tasks.length}.</p>`,lab)}});
+  };
+  ask();
+}
+
+/* ---------- Dasbor admin ---------- */
+const missed=s=>Object.entries(s.salah).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>c===" "?"spasi":c).join(", ")||"-";
+const GURU_ID="admin123", GURU_HASH="68487dc295052aa79c530e283ce698b8c6bb1b42ff0944252e1910dbecdc5425";
+async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function loginGuru(){
+  screen(`<div class="card"><h1>Login admin</h1><form id="f"><label for="uid">ID</label><input id="uid" autocomplete="off" autocapitalize="off" spellcheck="false"><label for="pw">Password</label><input id="pw" type="password" autocomplete="off"><p id="msg"></p><div class="row"><button class="go">Masuk</button><button type="button" class="alt" id="back">Kembali</button></div></form></div>`);
+  on("back",home);
+  $("#f").onsubmit=async e=>{e.preventDefault();
+    const ok=$("#uid").value.trim()===GURU_ID&&await sha256($("#pw").value)===GURU_HASH;
+    if(ok)dashboard();else{$("#msg").textContent="ID atau password salah.";$("#pw").value=""}};
+  $("#uid").focus();
+}
+function dashboard(){
+  const rows=Object.values(db).sort((a,b)=>a.kelas-b.kelas||a.nama.localeCompare(b.nama));
+  screen(`<div class="card"><h1>Dasbor admin</h1><p>Data hanya tersimpan di perangkat dan browser ini.</p>
+  <div class="tablewrap"><table><tr><th>Nama</th><th>Kelas terakhir</th><th>Poin</th><th>Rekor ketik</th><th>Sering salah</th><th>Aksi</th></tr>
+  ${rows.map((s,i)=>`<tr><td>${esc(s.nama)}</td><td>${s.kelas||"-"}</td><td>${s.poin}</td><td>${s.rekor}</td><td>${esc(missed(s))}</td><td><button class="del" id="h${i}">Hapus</button></td></tr>`).join("")||'<tr><td colspan="6">Belum ada data.</td></tr>'}</table></div>
+  <p class="row"><button class="go" id="csv">Unduh CSV</button><button class="del" id="clear">Hapus semua riwayat</button><button class="alt" id="back">Keluar</button></p></div>`);
+  on("back",home);
+  rows.forEach((s,i)=>on("h"+i,()=>{if(confirm(`Hapus riwayat ${s.nama} (kelas ${s.kelas})?`)){delete db[kunci(s.nama)];save();dashboard()}}));
+  on("clear",()=>{if(confirm("Hapus SEMUA riwayat siswa? Data tidak bisa dikembalikan.")){db={};save();dashboard()}});
+  on("csv",()=>{
+    const q=v=>{let t=String(v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+    const csv=[["Nama","Kelas","Poin","Rekor ketik","Sering salah"],...rows.map(s=>[s.nama,s.kelas,s.poin,s.rekor,missed(s)])].map(r=>r.map(q).join(",")).join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="rekap_nilai.csv";a.click();
+  });
+}
+home();
 </script>
 </body>
 </html>
